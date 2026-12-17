@@ -8,7 +8,7 @@ import kotlin.jvm.JvmInline
 @JvmInline
 expect value class Val(val x: Int)
 
-expect value class ForRef(val s: String)
+expect value class ForRef(s: String)
 
 // MODULE: js()()(commonjs)
 // FILE: js.kt

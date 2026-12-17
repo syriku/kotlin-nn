@@ -1,0 +1,49 @@
+// RUN_PIPELINE_TILL: CODEGEN
+// LANGUAGE: +MultiPlatformProjects
+// WITH_STDLIB
+// OPT_IN: kotlin.ExperimentalValueClassesApi
+// MODULE: common
+
+@WillBecomeValue
+expect class ActualizedByClass
+
+@WillBecomeValue
+expect class ConstructorlessClassActualizedByObject
+
+@WillBecomeValue
+expect abstract class AbstractActualizedByAbstractClass
+
+@WillBecomeValue
+expect sealed class SealedActualizedBySealedClass
+
+// MODULE: platform()()(common)
+
+@WillBecomeValue
+class TargetClass(val value: Int) {
+    override fun equals(other: Any?): Boolean = TODO()
+    override fun hashCode(): Int = TODO()
+    override fun toString(): String = TODO()
+}
+
+@WillBecomeValue
+object TargetObject {
+    override fun toString(): String = TODO()
+}
+
+@WillBecomeValue
+abstract class TargetAbstractClass
+
+@WillBecomeValue
+sealed class TargetSealedClass
+
+actual typealias ActualizedByClass = TargetClass
+
+actual typealias ConstructorlessClassActualizedByObject = TargetObject
+
+actual typealias AbstractActualizedByAbstractClass = TargetAbstractClass
+
+actual typealias SealedActualizedBySealedClass = TargetSealedClass
+
+/* GENERATED_FIR_TAGS: actual, andExpression, classDeclaration, equalityExpression, expect, functionDeclaration,
+isExpression, nullableType, objectDeclaration, primaryConstructor, propertyDeclaration, sealed, smartcast, stringLiteral,
+typeAliasDeclaration */

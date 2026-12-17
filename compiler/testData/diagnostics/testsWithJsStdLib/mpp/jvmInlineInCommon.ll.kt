@@ -12,7 +12,7 @@ import kotlin.jvm.JvmInline
 @<!OPTIONAL_DECLARATION_USAGE_IN_NON_COMMON_SOURCE!>JvmInline<!>
 expect value class Val(val x: Int)
 
-expect value class ForRef(val s: String)
+expect value class ForRef(s: String)
 
 // MODULE: js()()(commonjs)
 // FILE: js.kt

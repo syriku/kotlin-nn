@@ -6,7 +6,9 @@
 // FILE: common.kt
 
 expect inline value class Value1(val x: Char)
-expect value class Value2(val x: Char)
+expect value class Value2(x: Char) {
+    val x: Char
+}
 
 // MODULE: main()()(common)
 // FILE: test.kt

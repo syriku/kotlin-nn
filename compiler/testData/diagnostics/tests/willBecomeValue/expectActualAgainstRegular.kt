@@ -1,0 +1,99 @@
+// RUN_PIPELINE_TILL: CODEGEN
+// LANGUAGE: +MultiPlatformProjects
+// WITH_STDLIB
+// OPT_IN: kotlin.ExperimentalValueClassesApi
+// MODULE: common
+// FILE: common.kt
+
+@WillBecomeValue
+expect class ExpectWillBecomeValueClassActualRegularClass
+
+expect class ExpectRegularClassActualWillBecomeValueClass
+
+@WillBecomeValue
+expect object ExpectWillBecomeValueObjectActualRegularObject
+
+expect object ExpectRegularObjectActualWillBecomeValueObject
+
+@WillBecomeValue
+expect class ExpectWillBecomeValueClassActualTypeAliasToRegularClass
+
+expect class ExpectRegularClassActualTypeAliasToWillBecomeValueClass
+
+@WillBecomeValue
+expect object ExpectWillBecomeValueObjectActualTypeAliasToRegularObject
+
+expect object ExpectRegularObjectActualTypeAliasToWillBecomeValueObject
+
+@WillBecomeValue
+expect class ExpectWillBecomeValueClassActualTypeAliasToJavaClass
+
+expect class ExpectRegularClassActualTypeAliasToJavaWillBecomeValueClass
+
+// MODULE: platform()()(common)
+// FILE: JRegular.java
+
+public final class JRegular {
+    public JRegular(int x) {}
+}
+
+// FILE: JWillBecomeValue.java
+
+@kotlin.WillBecomeValue
+public final class JWillBecomeValue {
+    public JWillBecomeValue(int x) {}
+
+    @Override public boolean equals(Object other) { return other instanceof JWillBecomeValue; }
+    @Override public int hashCode() { return 0; }
+    @Override public String toString() { return "JWillBecomeValue"; }
+}
+
+// FILE: platform.kt
+
+<!ACTUAL_ANNOTATIONS_NOT_MATCH_EXPECT!>actual<!> class ExpectWillBecomeValueClassActualRegularClass
+
+@WillBecomeValue
+actual class ExpectRegularClassActualWillBecomeValueClass(val value: Int) {
+    override fun equals(other: Any?): Boolean = TODO()
+    override fun hashCode(): Int = TODO()
+    override fun toString(): String = TODO()
+}
+
+<!ACTUAL_ANNOTATIONS_NOT_MATCH_EXPECT!>actual<!> object ExpectWillBecomeValueObjectActualRegularObject
+
+@WillBecomeValue
+actual object ExpectRegularObjectActualWillBecomeValueObject {
+    override fun toString(): String = TODO()
+}
+
+class RegularClass
+
+@WillBecomeValue
+class WillBecomeValueClass(val value: Int) {
+    override fun equals(other: Any?): Boolean = TODO()
+    override fun hashCode(): Int = TODO()
+    override fun toString(): String = TODO()
+}
+
+object RegularObject
+
+@WillBecomeValue
+object WillBecomeValueObject {
+    override fun toString(): String = TODO()
+}
+
+<!ACTUAL_ANNOTATIONS_NOT_MATCH_EXPECT!>actual<!> typealias ExpectWillBecomeValueClassActualTypeAliasToRegularClass = RegularClass
+
+actual typealias ExpectRegularClassActualTypeAliasToWillBecomeValueClass = WillBecomeValueClass
+
+<!ACTUAL_ANNOTATIONS_NOT_MATCH_EXPECT!>actual<!> typealias ExpectWillBecomeValueObjectActualTypeAliasToRegularObject = RegularObject
+
+actual typealias ExpectRegularObjectActualTypeAliasToWillBecomeValueObject = WillBecomeValueObject
+
+<!ACTUAL_ANNOTATIONS_NOT_MATCH_EXPECT!>actual<!> typealias ExpectWillBecomeValueClassActualTypeAliasToJavaClass = JRegular
+
+actual typealias ExpectRegularClassActualTypeAliasToJavaWillBecomeValueClass = JWillBecomeValue
+
+/* GENERATED_FIR_TAGS: actual, andExpression, classDeclaration, equalityExpression, expect, functionDeclaration,
+isExpression, javaType, nullableType, objectDeclaration, primaryConstructor, propertyDeclaration, smartcast,
+stringLiteral, typeAliasDeclaration */

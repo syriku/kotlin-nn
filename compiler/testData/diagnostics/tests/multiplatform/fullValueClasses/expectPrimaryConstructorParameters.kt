@@ -6,8 +6,13 @@
 
 // MODULE: m1-common
 // FILE: common.kt
-expect value class Final(val value: String = "")
-expect value class Final1(val value1: String = "", val value2: String = "")
+expect value class Final(value: String = "") {
+    val value: String
+}
+expect value class Final1(value1: String = "", value2: String = "") {
+    val value1: String
+    val value2: String
+}
 expect abstract value class Abstract(value: String = "")
 expect sealed value class Sealed(value: String = "")
 
