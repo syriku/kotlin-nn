@@ -133,3 +133,25 @@ interface GccConfigurables : Configurables, ClangFlags {
 }
 
 interface AndroidConfigurables : Configurables, ClangFlags
+
+interface NintendoConfigurables : Configurables, ClangFlags {
+    // Keep driver, LLVM function attributes and final cc1 codegen in sync.
+    val executeOnly: Boolean
+        get() = when (val value = targetString("executeOnly")) {
+            null, "false" -> false
+            "true" -> true
+            else -> error("Expected true or false for executeOnly.$target, got '$value'")
+        }
+
+    val clangDriverFlags: List<String>
+        get() = targetList("clangDriverFlags") + if (executeOnly) listOf("-mexecute-only") else emptyList()
+
+    override val targetCpuFeatures: String?
+        get() {
+            val features = targetString("targetCpuFeatures")
+            return if (executeOnly) listOfNotNull(features, "+execute-only").joinToString(",") else features
+        }
+
+    override val clangFlags: List<String>
+        get() = super.clangFlags + if (executeOnly) listOf("-target-feature", "+execute-only") else emptyList()
+}

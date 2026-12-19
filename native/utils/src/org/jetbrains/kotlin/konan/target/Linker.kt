@@ -171,6 +171,19 @@ abstract class LinkerFlags(val configurables: Configurables) {
     }
 }
 
+// Final linking belongs to the game host. Only build archives from native objects here.
+class NintendoLinker(targetProperties: NintendoConfigurables) : LinkerFlags(targetProperties) {
+    override fun filterStaticLibraries(binaries: List<String>) = binaries.filter { it.isUnixStaticLib }
+
+    override fun LinkerArguments.finalLinkCommands(): List<Command> {
+        require(kind == LinkerOutputKind.STATIC_LIBRARY) {
+            "${configurables.target} supports static library output only. Link the archive in the host application."
+        }
+        require(sanitizer == null) { "Sanitizers are unsupported for ${configurables.target}" }
+        return llvmArStaticLibraryCommands("${configurables.absoluteLlvmHome}/bin/llvm-ar", executable, objectFiles, staticLibraries, tempFiles)
+    }
+}
+
 class AndroidLinker(targetProperties: AndroidConfigurables)
     : LinkerFlags(targetProperties), AndroidConfigurables by targetProperties {
 
@@ -580,5 +593,6 @@ fun linker(configurables: Configurables): LinkerFlags =
             is AppleConfigurables -> MacOSBasedLinker(configurables)
             is AndroidConfigurables-> AndroidLinker(configurables)
             is MingwConfigurables -> MingwLinker(configurables)
+            is NintendoConfigurables -> NintendoLinker(configurables)
             else -> error("Unexpected target: ${configurables.target}")
         }

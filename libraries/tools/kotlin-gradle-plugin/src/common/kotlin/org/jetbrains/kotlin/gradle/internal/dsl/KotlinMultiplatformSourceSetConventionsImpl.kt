@@ -157,6 +157,14 @@ internal object KotlinMultiplatformSourceSetConventionsImpl : KotlinMultiplatfor
 
     override val NamedDomainObjectContainer<KotlinSourceSet>.mingwX64Test by KotlinSourceSetConvention
 
+    override val NamedDomainObjectContainer<KotlinSourceSet>.nnMain by KotlinSourceSetConvention
+
+    override val NamedDomainObjectContainer<KotlinSourceSet>.nnTest by KotlinSourceSetConvention
+
+    override val NamedDomainObjectContainer<KotlinSourceSet>.nxMain by KotlinSourceSetConvention
+
+    override val NamedDomainObjectContainer<KotlinSourceSet>.nxTest by KotlinSourceSetConvention
+
     override val NamedDomainObjectContainer<KotlinSourceSet>.tvosArm64Main by KotlinSourceSetConvention
 
     override val NamedDomainObjectContainer<KotlinSourceSet>.tvosArm64Test by KotlinSourceSetConvention

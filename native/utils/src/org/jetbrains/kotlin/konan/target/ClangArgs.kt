@@ -57,7 +57,7 @@ sealed class ClangArgs(
                     "SUPPORTS_SIGNPOSTS".takeIf { target.supportsSignposts },
             ).map { "KONAN_$it=1" }
             val otherOptions = listOfNotNull(
-                    "USE_ELF_SYMBOLS=1".takeIf { target.binaryFormat() == BinaryFormat.ELF },
+                    "USE_ELF_SYMBOLS=1".takeIf { target.binaryFormat() == BinaryFormat.ELF && target.family != Family.NN },
                     "ELFSIZE=${target.pointerBits()}".takeIf { target.binaryFormat() == BinaryFormat.ELF },
                     "MACHSIZE=${target.pointerBits()}".takeIf { target.binaryFormat() == BinaryFormat.MACH_O },
                     "__ANDROID__".takeIf { target.family == Family.ANDROID },
@@ -86,6 +86,9 @@ sealed class ClangArgs(
             add(listOf("-fuse-ld=lld"))
         }
         add(listOf("-fno-stack-protector"))
+        if (configurables is NintendoConfigurables) {
+            add(configurables.clangDriverFlags)
+        }
         if (configurables is GccConfigurables) {
             add(listOf("--gcc-toolchain=${configurables.absoluteGccToolchain}"))
         }

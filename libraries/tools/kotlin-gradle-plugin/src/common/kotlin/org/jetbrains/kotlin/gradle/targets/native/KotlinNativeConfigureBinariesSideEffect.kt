@@ -31,6 +31,7 @@ import org.jetbrains.kotlin.gradle.tasks.locateOrRegisterTask
 import org.jetbrains.kotlin.gradle.tasks.registerTask
 import org.jetbrains.kotlin.gradle.utils.*
 import org.jetbrains.kotlin.konan.target.CompilerOutputKind
+import org.jetbrains.kotlin.konan.target.Family
 
 internal val KotlinNativeConfigureBinariesSideEffect = KotlinTargetSideEffect<KotlinNativeTarget> { target ->
     val project = target.project
@@ -77,12 +78,15 @@ internal val KotlinNativeConfigureBinariesSideEffect = KotlinTargetSideEffect<Ko
     }
 
     /**
-     * We create test binaries for all platforms but test runs only for:
+     * We create test binaries for platforms with executables but test runs only for:
      *  - host platforms: macosX64, linuxX64, mingwX64;
      *  - simulated platforms: iosX64, tvosX64, watchosX64.
      * See more in [KotlinNativeTargetWithTestsConfigurator] and its subclasses.
      */
-    target.binaries.test(listOf(NativeBuildType.DEBUG)) { }
+    // NN binaries are archives linked into a separate host program.
+    if (target.konanTarget.family != Family.NN) {
+        target.binaries.test(listOf(NativeBuildType.DEBUG)) { }
+    }
 }
 
 /**

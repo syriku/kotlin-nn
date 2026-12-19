@@ -1359,6 +1359,98 @@ interface KotlinMultiplatformSourceSetConventions {
     val NamedDomainObjectContainer<KotlinSourceSet>.mingwX64Test: NamedDomainObjectProvider<KotlinSourceSet>
 
     /**
+     * Static accessor for the main Kotlin Source Set of nn target.
+     * Declare nn target to access this source set.
+     * If nn target wasn't declared, accessing this source set will cause a runtime error during configuration time.
+     *
+     * Sample:
+     *
+     * ```kotlin
+     * kotlin {
+     *    nn() // Target is declared, nnMain source set is created
+     *
+     *    sourceSets {
+     *      nnMain.dependencies {
+     *          // Add nnMain dependencies here
+     *      }
+     *    }
+     * }
+     * ```
+     *
+     * @since 2.0.20
+     */
+    val NamedDomainObjectContainer<KotlinSourceSet>.nnMain: NamedDomainObjectProvider<KotlinSourceSet>
+
+    /**
+     * Static accessor for the test Kotlin Source Set of nn target.
+     * Declare nn target to access this source set.
+     * If nn target wasn't declared, accessing this source set will cause a runtime error during configuration time.
+     *
+     * Sample:
+     *
+     * ```kotlin
+     * kotlin {
+     *    nn() // Target is declared, nnTest source set is created
+     *
+     *    sourceSets {
+     *      nnTest.dependencies {
+     *          // Add nnTest dependencies here
+     *      }
+     *    }
+     * }
+     * ```
+     *
+     * @since 2.0.20
+     */
+    val NamedDomainObjectContainer<KotlinSourceSet>.nnTest: NamedDomainObjectProvider<KotlinSourceSet>
+
+    /**
+     * Static accessor for the main Kotlin Source Set of nx target.
+     * Declare nx target to access this source set.
+     * If nx target wasn't declared, accessing this source set will cause a runtime error during configuration time.
+     *
+     * Sample:
+     *
+     * ```kotlin
+     * kotlin {
+     *    nx() // Target is declared, nxMain source set is created
+     *
+     *    sourceSets {
+     *      nxMain.dependencies {
+     *          // Add nxMain dependencies here
+     *      }
+     *    }
+     * }
+     * ```
+     *
+     * @since 2.0.20
+     */
+    val NamedDomainObjectContainer<KotlinSourceSet>.nxMain: NamedDomainObjectProvider<KotlinSourceSet>
+
+    /**
+     * Static accessor for the test Kotlin Source Set of nx target.
+     * Declare nx target to access this source set.
+     * If nx target wasn't declared, accessing this source set will cause a runtime error during configuration time.
+     *
+     * Sample:
+     *
+     * ```kotlin
+     * kotlin {
+     *    nx() // Target is declared, nxTest source set is created
+     *
+     *    sourceSets {
+     *      nxTest.dependencies {
+     *          // Add nxTest dependencies here
+     *      }
+     *    }
+     * }
+     * ```
+     *
+     * @since 2.0.20
+     */
+    val NamedDomainObjectContainer<KotlinSourceSet>.nxTest: NamedDomainObjectProvider<KotlinSourceSet>
+
+    /**
      * Static accessor for the main Kotlin Source Set of tvosArm64 target.
      * Declare tvosArm64 target to access this source set.
      * If tvosArm64 target wasn't declared, accessing this source set will cause a runtime error during configuration time.

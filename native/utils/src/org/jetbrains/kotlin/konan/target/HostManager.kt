@@ -59,6 +59,8 @@ open class HostManager() {
         ANDROID_ARM64,
     )
 
+    private val nintendoTargets = setOf(NX, NN)
+
     private val appleTargets = setOf(
         MACOS_ARM64,
         IOS_ARM64,
@@ -74,8 +76,8 @@ open class HostManager() {
     )
 
     val enabledByHost: Map<KonanTarget, Set<KonanTarget>> = mapOf(
-        LINUX_X64 to commonTargets,
-        MINGW_X64 to commonTargets,
+        LINUX_X64 to commonTargets + nintendoTargets,
+        MINGW_X64 to commonTargets + nintendoTargets,
         MACOS_ARM64 to commonTargets + appleTargets
     )
 

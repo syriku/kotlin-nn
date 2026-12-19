@@ -14,6 +14,7 @@ import org.jetbrains.kotlin.konan.test.blackbox.support.PackageName
 internal val KonanTarget.compressedName: String
     get() = buildString {
         append(family.compressedName)
+        if (family == Family.NN) append(name.last())
         name.splitToSequence('_')
             .drop(1)
             .filter { it.none(Char::isDigit) }
@@ -30,6 +31,7 @@ internal val Family.compressedName: Char
         Family.LINUX -> 'l'
         Family.MINGW -> 'm'
         Family.ANDROID -> 'a'
+        Family.NN -> 'n'
     }
 
 internal val Architecture.compressedName: String

@@ -29,6 +29,9 @@ class GccConfigurablesImpl(target: KonanTarget, properties: Properties, dependen
 class AndroidConfigurablesImpl(target: KonanTarget, properties: Properties, dependenciesRoot: String?, progressCallback: ProgressCallback) : AndroidConfigurables,
     KonanPropertiesLoader(target, properties, dependenciesRoot, progressCallback = progressCallback)
 
+class NintendoConfigurablesImpl(target: KonanTarget, properties: Properties, dependenciesRoot: String?, progressCallback: ProgressCallback) : NintendoConfigurables,
+    KonanPropertiesLoader(target, properties, dependenciesRoot, progressCallback = progressCallback)
+
 fun loadConfigurables(
     target: KonanTarget,
     properties: Properties,
@@ -44,4 +47,6 @@ fun loadConfigurables(
     Family.ANDROID -> AndroidConfigurablesImpl(target, properties, dependenciesRoot, progressCallback)
 
     Family.MINGW -> MingwConfigurablesImpl(target, properties, dependenciesRoot, progressCallback)
+
+    Family.NN -> NintendoConfigurablesImpl(target, properties, dependenciesRoot, progressCallback)
 }

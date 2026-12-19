@@ -511,6 +511,38 @@ interface KotlinTargetContainerWithPresetFunctions : KotlinTargetsContainer {
     @Suppress("DEPRECATION")
     fun linuxArm32Hfp(configure: Action<KotlinNativeTarget>) = linuxArm32Hfp { configure.execute(this) }
 
+    fun nx(
+        name: String = "nx",
+        configure: KotlinNativeTarget.() -> Unit = { }
+    ): KotlinNativeTarget
+
+    fun nx() = nx("nx") { }
+
+    fun nx(name: String) = nx(name) { }
+
+    fun nx(
+        name: String,
+        configure: Action<KotlinNativeTarget>
+    ) = nx(name) { configure.execute(this) }
+
+    fun nx(configure: Action<KotlinNativeTarget>) = nx { configure.execute(this) }
+
+    fun nn(
+        name: String = "nn",
+        configure: KotlinNativeTarget.() -> Unit = { }
+    ): KotlinNativeTarget
+
+    fun nn() = nn("nn") { }
+
+    fun nn(name: String) = nn(name) { }
+
+    fun nn(
+        name: String,
+        configure: Action<KotlinNativeTarget>
+    ) = nn(name) { configure.execute(this) }
+
+    fun nn(configure: Action<KotlinNativeTarget>) = nn { configure.execute(this) }
+
 }
 
 internal fun ObjectFactory.DefaultKotlinTargetContainerWithPresetFunctions(
@@ -792,6 +824,28 @@ internal abstract class DefaultKotlinTargetContainerWithPresetFunctions @Inject 
         configureOrCreate(
             name,
             presets.getByName("linuxArm32Hfp") as KotlinNativeTargetPreset,
+            project,
+            configure
+        )
+
+    override fun nx(
+        name: String,
+        configure: KotlinNativeTarget.() -> Unit
+    ): KotlinNativeTarget =
+        configureOrCreate(
+            name,
+            presets.getByName("nx") as KotlinNativeTargetPreset,
+            project,
+            configure
+        )
+
+    override fun nn(
+        name: String,
+        configure: KotlinNativeTarget.() -> Unit
+    ): KotlinNativeTarget =
+        configureOrCreate(
+            name,
+            presets.getByName("nn") as KotlinNativeTargetPreset,
             project,
             configure
         )

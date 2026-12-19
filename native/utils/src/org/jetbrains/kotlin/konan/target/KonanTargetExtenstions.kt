@@ -17,7 +17,7 @@ fun KonanTarget.binaryFormat() = when (family) {
     Family.TVOS -> BinaryFormat.MACH_O
     Family.OSX -> BinaryFormat.MACH_O
     Family.ANDROID -> BinaryFormat.ELF
-    Family.LINUX -> BinaryFormat.ELF
+    Family.LINUX, Family.NN -> BinaryFormat.ELF
     Family.MINGW -> BinaryFormat.PE_COFF
 }
 
