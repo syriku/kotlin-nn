@@ -3,6 +3,7 @@
  * that can be found in the LICENSE file.
  */
 
+#if !KONAN_NN
 #include "PthreadUtils.h"
 
 #include <pthread.h>
@@ -40,3 +41,4 @@ int WaitOnCondVar(
 
   return result;
 }
+#endif

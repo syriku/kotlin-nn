@@ -5,6 +5,13 @@
 
 #include "mm/MemoryDump.hpp"
 
+#if KONAN_NN
+// A file descriptor supplied by the game need not be a POSIX handle.
+bool kotlin::mm::DumpMemory(int) noexcept {
+    return false;
+}
+#else
+
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
@@ -380,3 +387,4 @@ bool DumpMemory(int fd) noexcept {
 }
 
 } // namespace kotlin::mm
+#endif

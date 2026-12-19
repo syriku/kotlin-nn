@@ -9,6 +9,8 @@
 
 #if KONAN_MACOSX || KONAN_IOS || KONAN_TVOS || KONAN_WATCHOS || KONAN_ANDROID
 #include <stdlib.h>
+#elif KONAN_NN
+#include <nn/crypto.h>
 #elif KONAN_LINUX
 #include <unistd.h>
 #include <sys/syscall.h>
@@ -27,7 +29,7 @@
 
 namespace {
 
-#if KONAN_LINUX || KONAN_WINDOWS
+#if KONAN_LINUX || KONAN_WINDOWS || KONAN_NN
 RUNTIME_NORETURN __attribute__((format(printf, 1, 2))) void throwReadingRandomBytesFailed(const char* format, ...) {
     va_list args;
     va_start(args, format);
@@ -49,12 +51,27 @@ extern "C" {
 
 // Mostly taken from mimalloc's random.c
 void Kotlin_Uuid_getRandomBytes(KRef byteArray, KInt size) {
+#if !KONAN_NN
     kotlin::ThreadStateGuard guard(kotlin::ThreadState::kNative);
+#endif
     ArrayHeader* array = byteArray->array();
     uint8_t* address = reinterpret_cast<uint8_t*>(ByteArrayAddressOfElementAt(array, 0));
 
 #if KONAN_MACOSX || KONAN_IOS || KONAN_TVOS || KONAN_WATCHOS || KONAN_ANDROID
     arc4random_buf(address, size);
+#elif KONAN_NN
+    // The public SDK declaration limits each request to 0x38 bytes.
+    while (size > 0) {
+        KInt chunk = size < 0x38 ? size : 0x38;
+        // Restore the runnable state before allocating a Kotlin error string.
+        auto result = kotlin::CallWithThreadState<kotlin::ThreadState::kNative>(
+                nn::crypto::GenerateCryptographicallyRandomBytes, static_cast<void*>(address), static_cast<uint64_t>(chunk));
+        if (!result.IsSuccess()) {
+            throwReadingRandomBytesFailed("Failed to obtain random bytes for UUID");
+        }
+        address += chunk;
+        size -= chunk;
+    }
 #elif KONAN_LINUX
     long count = 0;
     while (count < size) {

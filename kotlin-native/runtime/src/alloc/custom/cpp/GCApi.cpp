@@ -11,7 +11,11 @@
 #include <cstring>
 #include <limits>
 
-#ifndef KONAN_WINDOWS
+#if KONAN_NN
+#include <cstddef>
+#include "Alignment.hpp"
+#include "KonanNnHost.h"
+#elif !defined(KONAN_WINDOWS)
 #include <sys/mman.h>
 #endif
 
@@ -111,6 +115,18 @@ void* kotlin::alloc::SafeAlloc(uint64_t size) noexcept {
         konan::consoleErrorf("Out of memory trying to allocate %" PRIu64 " bytes. Aborting.\n", size);
         std::abort();
     }
+#if KONAN_NN
+    // The console has no mmap path, including in unoptimized builds.
+#if KONAN_NN_HOST_GC_PAGES
+    void* memory = knn_host_alloc_gc_page(size);
+    RuntimeCheck(memory && IsAligned(memory, alignof(std::max_align_t)),
+                 "Host returned an invalid GC page for %" PRIu64 " bytes", size);
+    std::memset(memory, 0, size);
+#else
+    void* memory = std::calloc(size, 1);
+    RuntimeCheck(memory, "Failed to allocate a GC page of %" PRIu64 " bytes", size);
+#endif
+#else
     void* memory;
     bool error;
     if (kotlin::compiler::disableMmap()) {
@@ -135,6 +151,7 @@ void* kotlin::alloc::SafeAlloc(uint64_t size) noexcept {
         konan::consoleErrorf("Out of memory trying to allocate %" PRIu64 " bytes: %s. Aborting.\n", size, strerror(errno));
         std::abort();
     }
+#endif
     allocatedBytesCounter.fetch_add(static_cast<size_t>(size), std::memory_order_relaxed);
     CustomAllocDebug("SafeAlloc(%zu) = %p", static_cast<size_t>(size), memory);
     return memory;
@@ -142,6 +159,11 @@ void* kotlin::alloc::SafeAlloc(uint64_t size) noexcept {
 
 void kotlin::alloc::Free(void* ptr, size_t size) noexcept {
     CustomAllocDebug("Free(%p, %zu)", ptr, size);
+#if KONAN_NN && KONAN_NN_HOST_GC_PAGES
+    knn_host_free_gc_page(ptr, size);
+#elif KONAN_NN
+    std::free(ptr);
+#else
     if (kotlin::compiler::disableMmap()) {
         free(ptr);
     } else {
@@ -152,6 +174,7 @@ void kotlin::alloc::Free(void* ptr, size_t size) noexcept {
         RuntimeAssert(result == 0, "Failed to munmap: %s", strerror(errno));
 #endif
     }
+#endif
     allocatedBytesCounter.fetch_sub(static_cast<size_t>(size), std::memory_order_relaxed);
 }
 

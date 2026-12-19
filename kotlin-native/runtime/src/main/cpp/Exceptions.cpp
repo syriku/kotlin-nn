@@ -19,7 +19,12 @@
 #include <stdint.h>
 
 #include <exception>
+#if KONAN_NN
+#include <chrono>
+#include <thread>
+#else
 #include <unistd.h>
+#endif
 
 #include "KAssert.h"
 #include "Exceptions.h"
@@ -67,7 +72,11 @@ class {
         std::abort();
       } else {
         kotlin::NativeOrUnregisteredThreadGuard guard(/* reentrant = */ true);
+#if KONAN_NN
+        std::this_thread::sleep_for(std::chrono::seconds(timeoutSec));
+#else
         sleep(timeoutSec);
+#endif
         // We come here when another terminate handler hangs for 5 sec, that looks fatally broken. Go to forced exit now.
       }
       _Exit(EXIT_FAILURE); // force exit

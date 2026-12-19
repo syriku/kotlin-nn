@@ -49,6 +49,13 @@ size_t kotlin::peakResidentSetSizeBytes() noexcept {
     return static_cast<size_t>(info.ri_lifetime_max_phys_footprint);
 }
 
+#elif KONAN_NN
+
+// No portable process peak RSS query on the console. Zero means unavailable.
+size_t kotlin::peakResidentSetSizeBytes() noexcept {
+    return 0;
+}
+
 #else
 
 #include <sys/time.h>

@@ -191,7 +191,7 @@ NO_INLINE size_t kotlin::internal::GetCurrentStackTrace(size_t skipFrames, std_s
 #include "std_support/Span.hpp"
 #include "Format.h"
 
-#if __has_include("dlfcn.h")
+#if !KONAN_NN && __has_include("dlfcn.h")
 #include <dlfcn.h>
 #endif
 
@@ -204,7 +204,7 @@ std_support::span<char> snprintf_with_addr(std_support::span<char> buffer, size_
     strcpy(symbol, "0x0");
     ptrdiff_t symbol_offset = reinterpret_cast<ptrdiff_t>(addr);
 
-#if __has_include("dlfcn.h")
+#if !KONAN_NN && __has_include("dlfcn.h")
     Dl_info info{};
     dladdr(addr, &info);
 

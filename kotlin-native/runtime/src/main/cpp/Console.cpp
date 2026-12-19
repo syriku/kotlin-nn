@@ -108,6 +108,9 @@ OBJ_GETTER0(Kotlin_io_Console_readLine) {
 }
 
 OBJ_GETTER0(Kotlin_io_Console_readlnOrNull) {
+#if KONAN_NN
+    RETURN_OBJ(nullptr);
+#else
     std::vector<char> data;
     data.reserve(16);
     bool isEOF = false;
@@ -136,6 +139,7 @@ OBJ_GETTER0(Kotlin_io_Console_readlnOrNull) {
         RETURN_OBJ(nullptr);
     }
     RETURN_RESULT_OF(CreateStringFromUtf8, data.data(), data.size());
+#endif
 }
 
 } // extern "C"

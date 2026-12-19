@@ -26,10 +26,11 @@
 #if KONAN_NN
 #include <atomic>
 #include <nn/os.h>
+#include "KonanNnHost.h"
 #else
 #include <pthread.h>
-#endif
 #include <unistd.h>
+#endif
 #if KONAN_WINDOWS
 #include <windows.h>
 #endif
@@ -67,6 +68,10 @@ void consoleWriteUtf8(const char* utf8, uint32_t sizeBytes) {
   } else {
     ::write(STDOUT_FILENO, utf8, sizeBytes);
   }
+#elif KONAN_NN && KONAN_NN_HOST_LOG
+  knn_host_write(1, utf8, sizeBytes);
+#elif KONAN_NN
+  std::fwrite(utf8, 1, sizeBytes, stdout);
 #else
   ::write(STDOUT_FILENO, utf8, sizeBytes);
 #endif
@@ -80,6 +85,10 @@ void consoleErrorUtf8(const char* utf8, uint32_t sizeBytes) {
   } else {
     ::write(STDERR_FILENO, utf8, sizeBytes);
   }
+#elif KONAN_NN && KONAN_NN_HOST_LOG
+  knn_host_write(2, utf8, sizeBytes);
+#elif KONAN_NN
+  std::fwrite(utf8, 1, sizeBytes, stderr);
 #else
   ::write(STDERR_FILENO, utf8, sizeBytes);
 #endif
@@ -99,6 +108,10 @@ int getLastErrorMessage(char* message, uint32_t size) {
 }
 #endif
 
+#if KONAN_NN
+// There is no interactive stdin for a game process.
+int32_t consoleReadUtf8(void*, uint32_t) { return -1; }
+#else
 int32_t consoleReadUtf8(void* utf8, uint32_t maxSizeBytes) {
 #if KONAN_WINDOWS
   auto length = 0;
@@ -147,6 +160,7 @@ int32_t consoleReadUtf8(void* utf8, uint32_t maxSizeBytes) {
   }
   return length;
 }
+#endif
 
 NO_EXTERNAL_CALLS_CHECK void consolePrintf(const char* format, ...) {
   char buffer[1024];
@@ -172,8 +186,12 @@ NO_EXTERNAL_CALLS_CHECK void consoleErrorf(const char* format, ...) {
 }
 
 void consoleFlush() {
+#if KONAN_NN && KONAN_NN_HOST_LOG
+  knn_host_flush();
+#else
   ::fflush(stdout);
   ::fflush(stderr);
+#endif
 }
 
 typedef void (*destructor_t)(void*);

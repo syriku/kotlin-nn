@@ -6,7 +6,11 @@
 #include "ScopedThread.hpp"
 
 #include <cstring>
+#if KONAN_NN
+#include <nn/os.h>
+#else
 #include <pthread.h>
+#endif
 #include <type_traits>
 
 #include "Logging.hpp"
@@ -14,7 +18,10 @@
 using namespace kotlin;
 
 void internal::setCurrentThreadName(std::string_view name) noexcept {
-#if KONAN_MACOSX || KONAN_IOS || KONAN_WATCHOS || KONAN_TVOS
+#if KONAN_NN
+    // Run passes a view into the null-terminated string in attributes.
+    nn::os::SetThreadName(nn::os::GetCurrentThread(), name.data());
+#elif KONAN_MACOSX || KONAN_IOS || KONAN_WATCHOS || KONAN_TVOS
     static_assert(std::is_invocable_r_v<void, decltype(pthread_setname_np), const char*>, "Invalid pthread_setname_np signature");
     pthread_setname_np(name.data());
 #else

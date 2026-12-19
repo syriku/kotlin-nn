@@ -92,7 +92,9 @@ void* Kotlin_interop_malloc(KLong size, KInt align) {
   size_t actualAlign = static_cast<size_t>(align);
   size_t actualSize = AlignUp(static_cast<size_t>(size), actualAlign);
 
-  void* result = std::memset(std_support::aligned_malloc(actualAlign, actualSize), 0, actualSize);
+  void* result = std_support::aligned_malloc(actualAlign, actualSize);
+  if (!result) return nullptr;
+  std::memset(result, 0, actualSize);
   RuntimeAssert(IsAligned(result, actualAlign), "aligned_malloc result %p is not aligned to %zu", result, actualAlign);
 
   return result;

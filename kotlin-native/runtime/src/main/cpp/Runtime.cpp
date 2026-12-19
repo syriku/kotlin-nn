@@ -231,6 +231,9 @@ KInt Konan_Platform_getOsFamily() {
   return 7;
 #elif KONAN_WATCHOS
   return 8;
+#elif KONAN_NN
+  // The Kotlin 2.5.0 stdlib has no console enum entry. Preserve OsFamily.UNKNOWN.
+  return 0;
 #else
 #warning "Unknown platform"
   return 0;
@@ -290,11 +293,15 @@ KInt Konan_Platform_getAvailableProcessors() {
 }
 
 OBJ_GETTER0(Konan_Platform_getAvailableProcessorsEnv) {
+#if KONAN_NN
+    RETURN_OBJ(nullptr)
+#else
     char* env = getenv("KOTLIN_NATIVE_AVAILABLE_PROCESSORS");
     if (env == nullptr) {
         RETURN_OBJ(nullptr)
     }
     RETURN_RESULT_OF(CreateStringFromCString, env)
+#endif
 }
 
 KBoolean Kotlin_Debugging_isThreadStateRunnable() {

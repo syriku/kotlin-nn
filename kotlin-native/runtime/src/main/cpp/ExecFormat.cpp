@@ -339,7 +339,7 @@ extern "C" bool AddressToSymbol(const void* address, char* resultBuffer, size_t 
   return theExeSymbolTable->functionAddressToSymbol(address, resultBuffer, resultBufferSize, resultOffset);
 }
 
-#elif __has_include("dlfcn.h")
+#elif !KONAN_NN && __has_include("dlfcn.h")
 
 #include <dlfcn.h>
 
