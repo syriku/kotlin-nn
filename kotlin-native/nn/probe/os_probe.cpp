@@ -35,10 +35,8 @@ void worker(void* context) {
     // Leave the nonzero value for the OS thread-exit callback.
 }
 
-} // namespace
-
-extern "C" int knn_probe_thread_tls(KnnRunAndJoin runAndJoin) {
-    if (!runAndJoin) return KNN_PROBE_RUNNER;
+template <typename RunAndJoin>
+int probeThreadTls(RunAndJoin runAndJoin) {
     auto* caller = nn::os::GetCurrentThread();
     if (!caller) return KNN_PROBE_THREAD_ID;
     Probe probe{{}, nn::os::GetThreadId(caller)};
@@ -59,4 +57,18 @@ extern "C" int knn_probe_thread_tls(KnnRunAndJoin runAndJoin) {
     nn::os::SetTlsValue(probe.slot, 0);
     nn::os::FreeTlsSlot(probe.slot);
     return probe.errors;
+}
+
+} // namespace
+
+extern "C" int knn_probe_thread_tls(KnnRunAndJoin runAndJoin) {
+    if (!runAndJoin) return KNN_PROBE_RUNNER;
+    return probeThreadTls(runAndJoin);
+}
+
+extern "C" int knn_probe_thread_tls_with_context(KnnRunAndJoinWithContext runAndJoin, void* runner) {
+    if (!runAndJoin) return KNN_PROBE_RUNNER;
+    return probeThreadTls([&](void (*entry)(void*), void* context) {
+        return runAndJoin(runner, entry, context);
+    });
 }

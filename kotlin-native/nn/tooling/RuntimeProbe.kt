@@ -7,61 +7,22 @@ import org.jetbrains.kotlin.konan.TempFiles
 import org.jetbrains.kotlin.konan.exec.Command
 import org.jetbrains.kotlin.konan.target.*
 import java.io.File
-import java.util.Properties
-
-private fun option(key: String) = System.getProperty(key)?.takeIf { it.isNotBlank() }
-private fun path(key: String) = File(requireNotNull(option(key)) { "Specify -P$key=<path>" }).canonicalFile
 
 /** Compile the first runtime translation units and exercise the actual Konan archive writer. */
 fun main(args: Array<String>) {
     val (name, destination) = args
-    val target = HostManager().targetByName(name)
-    require(target.family == Family.NN && HostManager().isEnabled(target))
-    val out = File(destination).apply { mkdirs() }
-    val llvm = path("llvmHome")
-    val sdk = path("nnSdk").resolve("include")
-    require(sdk.resolve("nn/os.h").isFile) { "Missing community header $sdk/nn/os.h" }
-    val gcc = option("gnuHeaders")?.let { File(it).canonicalFile }
-    require(gcc == null || option("sysroot") == null) { "Choose either gnuHeaders or sysroot" }
-    val sysroot = gcc?.resolve("sysroot") ?: path("sysroot")
-    require(sysroot.isDirectory) { "Missing sysroot $sysroot" }
-    val properties = Properties().apply {
-        File("../konan/konan.properties").inputStream().use { load(it) }
-        setProperty("llvmHome.${HostManager.host}", llvm.invariantSeparatorsPath)
-        setProperty("targetSysRoot.$name", sysroot.invariantSeparatorsPath)
-        for (key in listOf("executeOnly", "targetTriple")) {
-            option("$key.$name")?.let { setProperty("$key.$name", it) }
-        }
+    with(ConsoleToolchain(name, File(destination))) {
+        probe()
     }
-    val config = loadConfigurables(target, properties, out.absolutePath) as NintendoConfigurables
-    val platform = Platform(config)
-    val clang = llvm.resolve("bin/clang++").path
-    val runtime = File("../runtime/src/main/cpp")
-    val flags = buildList {
-        addAll(platform.clang.clangXXArgs)
-        addAll(listOf("-std=c++17", "-O2", "-DKONAN_NN=1", "-DKONAN_ARM64=1", "-DELFSIZE=64",
-                      "-fno-aligned-allocation", "-I$runtime", "-I$sdk"))
-        if (gcc != null) {
-            // Header-only ABI exercise with the 2.5.0 linux_arm64 cross package.
-            // No Linux runtime, object files or libraries are linked.
-            add("-D_GNU_SOURCE")
-            val cxx = gcc.resolve("include/c++/8.3.0")
-            for (dir in listOf(cxx, cxx.resolve("aarch64-unknown-linux-gnu"), sysroot.resolve("usr/include"))) {
-                require(dir.isDirectory) { "Missing cross headers $dir" }
-                addAll(listOf("-isystem", dir.path))
-            }
-        }
-    }
-    val triple = config.targetTriple.toString()
-    require(config.targetTriple.architecture == "aarch64")
-    println("$name  $triple  executeOnly=${config.executeOnly}  headers=${if (gcc == null) "sysroot" else "GNU fixture"}")
+}
 
+private fun ConsoleToolchain.probe() {
     fun build(source: String, stem: String, extra: List<String> = emptyList()): File {
         val bc = out.resolve("$stem.bc")
         val obj = out.resolve("$stem.o")
         Command(listOf(clang) + flags + extra + listOf("-c", "-emit-llvm", source, "-o", bc.path)).execute()
         check(config.staticLibraryRelocationMode == RelocationModeFlags.Mode.PIC)
-        Command(listOf(clang) + config.clangFlags + listOf("-triple", triple) + config.clangOptFlags +
+        Command(listOf(option("cc1Executable.$name") ?: llvm.resolve("bin/clang++").path) + config.clangFlags + listOf("-triple", triple) + config.clangOptFlags + options("cc1Args.$name") +
                 listOf("-mrelocation-model", "pic", bc.path, "-o", obj.path)).execute()
         val sections = Command("llvm-readelf", "-SW", obj.path).getOutputLines()
         val text = sections.mapNotNull { section.matchEntire(it.trim()) }
@@ -85,6 +46,11 @@ fun main(args: Array<String>) {
     val expected = File("probe/os_probe.imports").readLines().sorted()
     fun imports(file: File) = Command("llvm-nm", "-u", "-j", file.path).getOutputLines()
         .filter { it.isNotBlank() && !it.endsWith(':') }.sorted()
+    val runner = build("community/thread_runner.cpp", "thread_runner", listOf("-fno-exceptions", "-fno-rtti"))
+    val threading = File("community/thread_runner.imports").readLines()
+    check(imports(runner) == (threading + "knn_probe_thread_tls_with_context").sorted()) {
+        "Unexpected thread runner imports: ${imports(runner)}"
+    }
     val portImports = imports(porting)
     check(portImports.none { "pthread" in it || it == "syscall" })
     check(portImports.filter { it.startsWith("_ZN2nn") } == expected.filterNot { "FreeTlsSlot" in it }) {
@@ -107,17 +73,18 @@ fun main(args: Array<String>) {
     println("Verified compiler interface, Porting.cpp and ${actual.size} direct nn::os imports in $archive")
     // Optional link check for a community implementation. Partial linking permits
     // unrelated host dependencies, so verify the six definitions explicitly.
-    val linked = out.resolve("os_link_check.o")
-    if (linked.exists()) check(linked.delete())
-    option("osArchive.$name")?.let {
-        val provider = File(it).canonicalFile
+    for ((key, objects) in mapOf("os" to emptyList(), "thread" to listOf(runner.path))) {
+        val linked = out.resolve("${key}_link_check.o")
+        if (linked.exists()) check(linked.delete())
+        val provider = option("${key}Archive.$name")?.let { File(it).canonicalFile } ?: continue
         require(provider.isFile) { "Missing community library $provider" }
-        Command(llvm.resolve("bin/ld.lld").path, "-r", "--whole-archive", archive.path,
-                "--no-whole-archive", provider.path, "-o", linked.path).execute()
+        Command(listOf(llvm.resolve("bin/ld.lld").path, "-r") + objects +
+                listOf("--whole-archive", archive.path, "--no-whole-archive", provider.path, "-o", linked.path)).execute()
         val defined = Command("llvm-nm", "-g", "--defined-only", "-j", linked.path).getOutputLines()
-        val missing = expected - defined.toSet()
+        val requested = if (objects.isEmpty()) expected else expected + threading
+        val missing = requested - defined.toSet()
         check(missing.isEmpty()) { "Community library does not define $missing" }
-        println("Partial link resolved all six OS imports using $provider")
+        println("Partial link resolved all ${requested.size} OS imports using $provider")
     }
 }
 
