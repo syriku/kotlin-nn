@@ -64,7 +64,11 @@ internal class BitcodeCompiler(
                 }
         val bitcodePath = bitcodeFile.absoluteFile.normalize().path
         val objectPath = objectFile.absoluteFile.normalize().path
-        if (configurables is AppleConfigurables && config.configuration.get(BinaryOptions.compileBitcodeWithXcodeLlvm) == true) {
+        val cc1 = (configurables as? NintendoConfigurables)?.targetString("cc1Executable")
+        if (cc1 != null) {
+            require(File(cc1).isAbsolute && File(cc1).isFile) { "Expected an absolute path to a Clang executable, got $cc1" }
+            runTool(cc1, *flags.toTypedArray(), bitcodePath, "-o", objectPath)
+        } else if (configurables is AppleConfigurables && config.configuration.get(BinaryOptions.compileBitcodeWithXcodeLlvm) == true) {
             targetTool("clang++", *flags.toTypedArray(), bitcodePath, "-o", objectPath)
         } else {
             hostLlvmTool("clang++", *flags.toTypedArray(), bitcodePath, "-o", objectPath)

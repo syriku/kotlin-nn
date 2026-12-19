@@ -134,6 +134,9 @@ interface GccConfigurables : Configurables, ClangFlags {
 
 interface AndroidConfigurables : Configurables, ClangFlags
 
+private val cpuName = Regex("[a-z0-9][a-z0-9._-]*")
+private val cpuFeature = Regex("[+-][a-z0-9][a-z0-9._-]*")
+
 interface NintendoConfigurables : Configurables, ClangFlags {
     // Keep driver, LLVM function attributes and final cc1 codegen in sync.
     val executeOnly: Boolean
@@ -143,15 +146,41 @@ interface NintendoConfigurables : Configurables, ClangFlags {
             else -> error("Expected true or false for executeOnly.$target, got '$value'")
         }
 
+    override val targetCpu: String
+        get() {
+            val cpu = targetString("targetCpu") ?: "generic"
+            require(cpu != "native" && cpuName.matches(cpu)) {
+                "Expected a cross CPU name for targetCpu.$target, got '$cpu'. Put extensions in targetCpuFeatures.$target"
+            }
+            return cpu
+        }
+
+    private fun extraFeatures(): List<String> {
+        val raw = targetString("targetCpuFeatures")?.takeIf { it.isNotBlank() } ?: return emptyList()
+        val seen = mutableSetOf<String>()
+        return raw.split(',').map { it.trim() }.onEach { flag ->
+            require(cpuFeature.matches(flag)) { "Expected a signed LLVM feature in targetCpuFeatures.$target, got '$flag'" }
+            val name = flag.drop(1)
+            require(name != "execute-only") { "Use executeOnly.$target to control execute-only" }
+            require(seen.add(name)) { "Duplicate feature '$name' in targetCpuFeatures.$target" }
+        }
+    }
+
     val clangDriverFlags: List<String>
-        get() = targetList("clangDriverFlags") + if (executeOnly) listOf("-mexecute-only") else emptyList()
+        get() = buildList {
+            addAll(targetList("clangDriverFlags"))
+            add("-mcpu=$targetCpu")
+            for (feature in extraFeatures()) addAll(listOf("-Xclang", "-target-feature", "-Xclang", feature))
+            if (executeOnly) add("-mexecute-only")
+        }
 
     override val targetCpuFeatures: String?
         get() {
-            val features = targetString("targetCpuFeatures")
-            return if (executeOnly) listOfNotNull(features, "+execute-only").joinToString(",") else features
+            val features = extraFeatures() + listOfNotNull("+execute-only".takeIf { executeOnly })
+            return features.takeIf { it.isNotEmpty() }?.joinToString(",")
         }
 
     override val clangFlags: List<String>
-        get() = super.clangFlags + if (executeOnly) listOf("-target-feature", "+execute-only") else emptyList()
+        get() = super.clangFlags + listOf("-target-cpu", targetCpu) +
+                targetCpuFeatures?.split(',').orEmpty().flatMap { listOf("-target-feature", it) }
 }

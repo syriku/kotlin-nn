@@ -35,6 +35,10 @@ internal fun addTargetCpuAndFeaturesAttributes(context: NativeBackendContext, ll
 }
 
 private fun shouldEnforceFramePointer(context: NativeBackendContext): Boolean {
+    // cc1 cannot retrofit the attributes of Kotlin functions already present in the IR.
+    if (context.config.target.family == Family.NN) {
+        context.config.platform.targetString("framePointers")?.let { return it.toBooleanStrict() }
+    }
     // TODO: do we still need it?
     if (!context.shouldOptimize()) {
         return true

@@ -85,7 +85,15 @@ class Distribution private constructor(private val serialized: Serialized) : jav
     val kotlinRuntimeForSwiftHome = "$konanHome/konan/swift_export/kotlin_runtime"
     val kotlinRuntimeForSwiftModuleMap = "$kotlinRuntimeForSwiftHome/module.modulemap"
 
-    fun defaultNatives(target: KonanTarget) = "$konanHome/konan/targets/${target.visibleName}/native"
+    fun defaultNatives(target: KonanTarget): String {
+        if (target.family == Family.NN) {
+            properties.getProperty("nativeRuntimeDir.$target")?.let {
+                require(Path(it).isAbsolute) { "nativeRuntimeDir.$target must be an absolute path" }
+                return it
+            }
+        }
+        return "$konanHome/konan/targets/${target.visibleName}/native"
+    }
 
     fun runtime(target: KonanTarget) = runtimeFileOverride ?: "${defaultNatives(target)}/runtime.bc"
 
