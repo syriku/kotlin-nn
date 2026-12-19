@@ -23,7 +23,12 @@
 #include <stdarg.h>
 #include <stdint.h>
 #include <string.h>
+#if KONAN_NN
+#include <atomic>
+#include <nn/os.h>
+#else
 #include <pthread.h>
+#endif
 #include <unistd.h>
 #if KONAN_WINDOWS
 #include <windows.h>
@@ -171,9 +176,6 @@ void consoleFlush() {
   ::fflush(stderr);
 }
 
-pthread_key_t terminationKey;
-pthread_once_t terminationKeyOnceControl = PTHREAD_ONCE_INIT;
-
 typedef void (*destructor_t)(void*);
 
 struct DestructorRecord {
@@ -182,15 +184,52 @@ struct DestructorRecord {
   void* destructorParameter;
 };
 
-static void onThreadExitCallback(void* value) {
-  DestructorRecord* record = reinterpret_cast<DestructorRecord*>(value);
-  pthread_setspecific(terminationKey, nullptr);
+static void runThreadExitCallbacks(DestructorRecord* record) {
   while (record != nullptr) {
     record->destructor(record->destructorParameter);
     auto next = record->next;
     std::free(record);
     record = next;
   }
+}
+
+#if KONAN_NN
+// One slot for the lifetime of the statically linked runtime. Slot zero is valid.
+// Readers may query the state before the first registration on any thread.
+static nn::os::TlsSlot terminationKey;
+static std::atomic<bool> terminationKeyReady{false};
+
+static void onThreadExitCallback(uint64_t value) {
+  nn::os::SetTlsValue(terminationKey, 0);
+  runThreadExitCallbacks(reinterpret_cast<DestructorRecord*>(value));
+}
+
+NO_EXTERNAL_CALLS_CHECK bool isOnThreadExitNotSetOrAlreadyStarted() {
+  return terminationKeyReady.load(std::memory_order_acquire) && nn::os::GetTlsValue(terminationKey) == 0;
+}
+
+void onThreadExit(void (*destructor)(void*), void* destructorParameter) {
+  // C++ local static initialization serializes concurrent first registrations.
+  [[maybe_unused]] static const bool initialized = [] {
+    RuntimeCheck(nn::os::AllocateTlsSlot(&terminationKey, onThreadExitCallback).IsSuccess(),
+                 "Failed to allocate thread exit TLS slot");
+    terminationKeyReady.store(true, std::memory_order_release);
+    return true;
+  }();
+  auto* record = static_cast<DestructorRecord*>(std::calloc(1, sizeof(DestructorRecord)));
+  RuntimeCheck(record != nullptr, "Failed to allocate thread exit record");
+  record->destructor = destructor;
+  record->destructorParameter = destructorParameter;
+  record->next = reinterpret_cast<DestructorRecord*>(nn::os::GetTlsValue(terminationKey));
+  nn::os::SetTlsValue(terminationKey, reinterpret_cast<uint64_t>(record));
+}
+#else
+pthread_key_t terminationKey;
+pthread_once_t terminationKeyOnceControl = PTHREAD_ONCE_INIT;
+
+static void onThreadExitCallback(void* value) {
+  pthread_setspecific(terminationKey, nullptr);
+  runThreadExitCallbacks(reinterpret_cast<DestructorRecord*>(value));
 }
 
 NO_EXTERNAL_CALLS_CHECK bool isOnThreadExitNotSetOrAlreadyStarted() {
@@ -223,6 +262,7 @@ void onThreadExit(void (*destructor)(void*), void* destructorParameter) {
       reinterpret_cast<DestructorRecord*>(pthread_getspecific(terminationKey));
   pthread_setspecific(terminationKey, destructorRecord);
 }
+#endif
 
 #if KONAN_LINUX
 #include <unistd.h>
@@ -246,6 +286,8 @@ NO_EXTERNAL_CALLS_CHECK uintptr_t currentThreadId() {
         RuntimeCheck(*(reinterpret_cast<int32_t*>(&tid) + 1) == 0, "Thread id does not fit in a pointer");
     }
     return tid;
+#elif KONAN_NN
+    return nn::os::GetThreadId(nn::os::GetCurrentThread());
 #elif KONAN_ANDROID
     return gettid();
 #elif KONAN_LINUX
